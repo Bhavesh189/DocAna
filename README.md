@@ -11,13 +11,18 @@ Live demo: **https://bhavesh189.github.io/DocAna/**
 
 ## Features
 
+- **Document upload & library** — upload lab reports, prescriptions and discharge summaries (text, Markdown, CSV, JSON, or PDF — PDFs are read in the browser with pdf.js). Uploaded documents are kept in a library on the device, with name, type, size and date.
+- **Q&A grounded in the document** — pick a document and ask about it; the document travels with the question, so the answer comes from that document and says so when the document does not contain the answer.
+- **Summary & key points** — one tap asks the backend to summarise a document in plain language, or pull out the key points (notable values, medicines, follow-ups, questions for your doctor). Results are saved with the document.
+- **Multiple chat sessions** — every conversation is saved on the device, listed in the sidebar by its first question, and can be reopened or deleted. New conversation starts fresh at any time.
+- **Export & share** — export any chat as a Markdown file, or a document's summary and key points as a text file, to share or keep.
+- **Settings & profile** — your name (used in exported files), answer language (English or simple Hindi), an optional custom backend address, storage usage, and one-tap delete of all local data.
 - **Plain-language answers** — ask about a report, a result, or a medical term and get a clear explanation, with the reply's formatting (bold, lists, headings) rendered properly.
 - **Sample questions** — one-tap starter questions on the welcome screen, so the app is useful before you type anything.
 - **Typing effect** — replies stream in, then settle into their formatted form; the chat auto-scrolls as they arrive.
-- **New conversation** — start fresh at any time; the welcome screen comes back with its sample questions.
 - **Graceful failure** — if the backend is unreachable, busy, or slow, the chat says so in plain English instead of failing silently or showing a raw error.
 - **Auto-growing input** — the question box grows with long questions; Enter sends, Shift + Enter adds a line.
-- **Slide-in menu** — Home / About / Contact navigation, closable with Escape or by tapping outside.
+- **Slide-in menu** — Home / About / Contact / Settings navigation, closable with Escape or by tapping outside.
 - **Responsive** — designed mobile-first; the chat column, bubbles and composer all adapt down to small phones.
 
 ## How the Gemini integration works
@@ -51,19 +56,24 @@ The backend itself is not part of this repository.
 ```
 DocAna/
 ├── index.html        # Chat page: top bar, sidebar, welcome card, composer
+│                     # + document view and settings view
 ├── about.html        # About page: what DocAna does, how it works, limits
 ├── favicon.svg       # Teal/coral "D" mark
 ├── style.css         # All styling — warm paper / deep teal / coral identity
-├── script.js         # Chat logic: send, typing effect, sidebar, new chat
-├── lib.js            # Pure, tested helpers: Markdown rendering, error text
+├── script.js         # App logic: chat, sessions, documents, export, settings
+├── lib.js            # Pure, tested helpers: Markdown, prompts, sessions,
+│                     # documents, export — no DOM, no network
 ├── package.json      # Dev tooling only (Jest) — no runtime dependencies
 └── tests/
     ├── lib.test.js   # Unit tests for the helpers in lib.js
-    └── chat.test.js  # jsdom tests for the full chat flow in the browser
+    └── chat.test.js  # jsdom tests for the chat + session flow in the browser
 ```
 
 There is no build step and no runtime framework: the site is plain HTML,
-CSS and JavaScript served as static files.
+CSS and JavaScript served as static files. Chat sessions and documents
+are stored in `localStorage` (`docana.sessions.v1`, `docana.docs.v1`,
+`docana.settings.v1`) — the app is a complete product without accounts
+or a database of its own.
 
 ## Run it locally
 
@@ -82,19 +92,23 @@ you need an internet connection; without one, the app shows a
 
 ```bash
 npm install   # installs Jest (dev only)
-npm test      # runs the suite — 18 tests
+npm test      # runs the suite — 32 tests
 ```
 
 What is covered:
 
 - `tests/lib.test.js` — the Markdown renderer (bold, italic, lists,
   headings, code, HTML escaping), the request body builder, and the
-  plain-English error messages for network, rate-limit and server failures.
+  plain-English error messages for network, rate-limit and server failures;
+  plus the document helpers (supported types, text cleaning, context
+  truncation), the grounded-question / summary / key-points prompts, and
+  session titles and Markdown/text export.
 - `tests/chat.test.js` — the real page in jsdom with `fetch` mocked:
   sending a question posts the right body to `/ask` and renders the
   Markdown reply, a failed request shows a readable error, empty
   questions are ignored, New Conversation restores the welcome card,
-  and the sidebar opens and closes.
+  and the sidebar opens and closes; plus sessions appearing in the
+  sidebar and reopening, and chat export producing a Markdown download.
 
 The tests exercise the frontend only. The backend and the Gemini call
 itself are not covered here — verify those against the live backend
