@@ -62,6 +62,68 @@
     var settings = loadSettings();
     var activeSession = restoreActiveSession();
 
+    /* ---------- Toasts ---------------------------------------------------- */
+
+    var TOAST_ICON =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+    var TOAST_ICON_ERROR =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>';
+
+    /** A small dark notice at the bottom of the screen (replaces alert()). */
+    function showToast(message, isError) {
+        var region = document.getElementById("toast-region");
+        if (!region) return;
+        var toast = document.createElement("div");
+        toast.className = "toast" + (isError ? " toast--error" : "");
+        var icon = document.createElement("span");
+        icon.innerHTML = isError ? TOAST_ICON_ERROR : TOAST_ICON;
+        icon.setAttribute("aria-hidden", "true");
+        var text = document.createElement("span");
+        text.textContent = message;
+        toast.appendChild(icon);
+        toast.appendChild(text);
+        toast.addEventListener("click", function () {
+            dismissToast(toast);
+        });
+        region.appendChild(toast);
+        setTimeout(function () {
+            dismissToast(toast);
+        }, 4200);
+    }
+
+    function dismissToast(toast) {
+        if (!toast.parentNode || toast.classList.contains("toast--out")) return;
+        toast.classList.add("toast--out");
+        setTimeout(function () {
+            if (toast.parentNode) toast.parentNode.removeChild(toast);
+        }, 220);
+    }
+
+    /* ---------- Confirm dialog (replaces confirm()) ---------------------- */
+
+    var confirmResolve = null;
+
+    /** Styled confirm dialog; resolves true when the action is confirmed. */
+    function askConfirm(title, body, confirmLabel) {
+        return new Promise(function (resolve) {
+            document.getElementById("confirm-title").textContent = title;
+            document.getElementById("confirm-body").textContent = body;
+            document.getElementById("confirm-ok").textContent = confirmLabel || "Delete";
+            confirmResolve = resolve;
+            document.getElementById("confirm-overlay").classList.add("show");
+            document.getElementById("confirm-cancel").focus();
+        });
+    }
+
+    function closeConfirm(result) {
+        document.getElementById("confirm-overlay").classList.remove("show");
+        if (confirmResolve) {
+            var resolve = confirmResolve;
+            confirmResolve = null;
+            resolve(result);
+        }
+    }
+
     /* ---------- Storage ------------------------------------------------- */
 
     function readJson(key, fallback) {
@@ -182,6 +244,73 @@
         var el = document.createElement("div");
         el.className = "msg msg-bot";
         el.innerHTML = lib.renderMarkdown(text);
+        appendCopyButton(el, text);
+        chatsEl.appendChild(el);
+        scrollToBottom();
+        return el;
+    }
+
+    var COPY_SVG =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+
+    /** "Copy answer" action under an assistant reply. */
+    function appendCopyButton(el, text) {
+        var row = document.createElement("div");
+        row.className = "msg-actions";
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "msg-copy";
+        btn.innerHTML = COPY_SVG + "<span>Copy answer</span>";
+        btn.addEventListener("click", function () {
+            copyText(text, btn);
+        });
+        row.appendChild(btn);
+        el.appendChild(row);
+    }
+
+    function copyText(text, btn) {
+        var label = btn.querySelector("span");
+        function done() {
+            if (label) label.textContent = "Copied";
+            showToast("Answer copied to the clipboard.");
+            setTimeout(function () {
+                if (label) label.textContent = "Copy answer";
+            }, 2000);
+        }
+        function fallbackCopy() {
+            try {
+                var area = document.createElement("textarea");
+                area.value = text;
+                area.style.position = "fixed";
+                area.style.opacity = "0";
+                document.body.appendChild(area);
+                area.select();
+                document.execCommand("copy");
+                document.body.removeChild(area);
+                done();
+            } catch (e) {
+                showToast("Copy did not work in this browser — select the text to copy it.", true);
+            }
+        }
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(done, fallbackCopy);
+            } else {
+                fallbackCopy();
+            }
+        } catch (e) {
+            fallbackCopy();
+        }
+    }
+
+    /** Animated "thinking" bubble shown while the backend answers. */
+    function addThinkingMessage() {
+        var el = document.createElement("div");
+        el.className = "msg msg-bot msg-thinking";
+        el.setAttribute("role", "status");
+        el.setAttribute("aria-label", "DocAna is thinking");
+        el.innerHTML =
+            '<span class="thinking-dots" aria-hidden="true"><span></span><span></span><span></span></span>';
         chatsEl.appendChild(el);
         scrollToBottom();
         return el;
@@ -224,6 +353,7 @@
             } else {
                 element.classList.remove("typing");
                 element.innerHTML = lib.renderMarkdown(text);
+                appendCopyButton(element, text);
                 scrollToBottom();
             }
         })();
@@ -265,7 +395,7 @@
         inputEl.value = "";
         autoGrow();
 
-        var replyEl = addMessage("Thinking…", "msg-bot msg-thinking");
+        var replyEl = addThinkingMessage();
         setBusy(true);
 
         var controller = new AbortController();
@@ -411,6 +541,8 @@
             li.appendChild(btn);
             docListEl.appendChild(li);
         });
+        var noDocs = document.getElementById("no-docs-note");
+        if (noDocs) noDocs.hidden = docs.length > 0;
     }
 
     function renderDocChip() {
@@ -477,14 +609,14 @@
 
     function addDocument(file) {
         if (!lib.isSupportedDoc(file.name)) {
-            window.alert(
-                "DocAna can read text files (.txt, .md, .csv, .json) and PDFs. " +
-                "That file type is not supported yet."
+            showToast(
+                "DocAna can read text files (.txt, .md, .csv, .json) and PDFs. That file type is not supported yet.",
+                true
             );
             return;
         }
         if (docs.length >= MAX_DOCS) {
-            window.alert("The library holds up to " + MAX_DOCS + " documents. Delete one first.");
+            showToast("The library holds up to " + MAX_DOCS + " documents. Delete one first.", true);
             return;
         }
         var isPdf = /\.pdf$/i.test(file.name);
@@ -495,7 +627,7 @@
             function (rawText) {
                 var text = lib.cleanDocText(rawText);
                 if (!text) {
-                    window.alert("That file looks empty — DocAna could not read any text from it.");
+                    showToast("That file looks empty — DocAna could not read any text from it.", true);
                     return;
                 }
                 var doc = lib.newDocRecord(
@@ -507,20 +639,23 @@
                 docs.unshift(doc);
                 if (!saveDocs()) {
                     docs.shift();
-                    window.alert(
+                    showToast(
                         "This document is too large to store on this device. " +
-                        "Try a shorter document, or delete an old one first."
+                        "Try a shorter document, or delete an old one first.",
+                        true
                     );
                     return;
                 }
                 renderDocList();
+                showToast('"' + file.name + '" added to your library.');
                 openDoc(doc.id);
             },
             function () {
-                window.alert(
+                showToast(
                     isPdf
                         ? "The PDF reader could not load. Check your internet connection and try again."
-                        : "That file could not be read. Please try again."
+                        : "That file could not be read. Please try again.",
+                    true
                 );
             }
         );
@@ -571,8 +706,15 @@
         }
     }
 
-    function setDocStatus(text) {
-        document.getElementById("doc-status").textContent = text;
+    function setDocStatus(text, busy) {
+        var el = document.getElementById("doc-status");
+        el.textContent = text;
+        el.classList.toggle("is-busy", !!busy);
+    }
+
+    function setDocButtonsDisabled(disabled) {
+        document.getElementById("doc-summary-btn").disabled = disabled;
+        document.getElementById("doc-keypoints-btn").disabled = disabled;
     }
 
     function askBackend(prompt) {
@@ -605,7 +747,8 @@
         var doc = findDoc(openDocId);
         if (!doc || docBusy) return;
         docBusy = true;
-        setDocStatus(kind === "summary" ? "Writing the summary…" : "Pulling out the key points…");
+        setDocButtonsDisabled(true);
+        setDocStatus(kind === "summary" ? "Writing the summary…" : "Pulling out the key points…", true);
         var prompt =
             kind === "summary"
                 ? lib.buildSummaryPrompt(doc.name, doc.text, settings.language)
@@ -617,10 +760,13 @@
                 saveDocs();
                 renderDocResults(doc);
                 setDocStatus("");
+                setDocButtonsDisabled(false);
                 docBusy = false;
+                showToast(kind === "summary" ? "Summary ready." : "Key points ready.");
             },
             function (error) {
                 setDocStatus(error && error.message ? error.message : lib.errorMessageFor(0, null));
+                setDocButtonsDisabled(false);
                 docBusy = false;
             }
         );
@@ -649,6 +795,7 @@
             lib.exportSessionMarkdown(activeSession, settings.displayName),
             "text/markdown;charset=utf-8"
         );
+        showToast("Chat exported as a Markdown file.");
     }
 
     /* ---------- Settings -------------------------------------------------- */
@@ -666,21 +813,28 @@
     }
 
     function clearAllData() {
-        if (!window.confirm("Delete all chats and documents from this device? This cannot be undone.")) return;
-        sessions = [lib.newSession()];
-        docs = [];
-        activeSession = sessions[0];
-        saveSessions();
-        saveDocs();
-        try {
-            localStorage.setItem(ACTIVE_KEY, activeSession.id);
-        } catch (e) {
-            /* ignore */
-        }
-        renderSessionList();
-        renderDocList();
-        renderChat();
-        showView("chat");
+        askConfirm(
+            "Delete everything?",
+            "This erases every saved chat and uploaded document from this device. It cannot be undone.",
+            "Delete everything"
+        ).then(function (confirmed) {
+            if (!confirmed) return;
+            sessions = [lib.newSession()];
+            docs = [];
+            activeSession = sessions[0];
+            saveSessions();
+            saveDocs();
+            try {
+                localStorage.setItem(ACTIVE_KEY, activeSession.id);
+            } catch (e) {
+                /* ignore */
+            }
+            renderSessionList();
+            renderDocList();
+            renderChat();
+            showView("chat");
+            showToast("All chats and documents deleted.");
+        });
     }
 
     /* ---------- Sidebar --------------------------------------------------- */
@@ -722,7 +876,52 @@
         link.addEventListener("click", closeSidebar);
     });
     document.addEventListener("keydown", function (event) {
-        if (event.key === "Escape") closeSidebar();
+        if (event.key === "Escape") {
+            if (confirmResolve) closeConfirm(false);
+            closeSidebar();
+        }
+    });
+
+    document.getElementById("confirm-cancel").addEventListener("click", function () {
+        closeConfirm(false);
+    });
+    document.getElementById("confirm-ok").addEventListener("click", function () {
+        closeConfirm(true);
+    });
+    document.getElementById("confirm-overlay").addEventListener("click", function (event) {
+        if (event.target === this) closeConfirm(false);
+    });
+
+    document.getElementById("composer-upload-btn").addEventListener("click", openFilePicker);
+
+    /* Drag-and-drop upload anywhere on the page. */
+    var dragDepth = 0;
+    function hasFiles(event) {
+        var types = (event.dataTransfer && event.dataTransfer.types) || [];
+        return Array.prototype.indexOf.call(types, "Files") !== -1;
+    }
+    document.addEventListener("dragenter", function (event) {
+        if (!hasFiles(event)) return;
+        event.preventDefault();
+        dragDepth++;
+        document.body.classList.add("dragging");
+    });
+    document.addEventListener("dragleave", function (event) {
+        if (!hasFiles(event)) return;
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) document.body.classList.remove("dragging");
+    });
+    document.addEventListener("dragover", function (event) {
+        if (hasFiles(event)) event.preventDefault();
+    });
+    document.addEventListener("drop", function (event) {
+        dragDepth = 0;
+        document.body.classList.remove("dragging");
+        if (!event.dataTransfer || !event.dataTransfer.files) return;
+        event.preventDefault();
+        if (event.dataTransfer.files.length > 0) {
+            handleFiles(event.dataTransfer.files);
+        }
     });
 
     settingsLink.addEventListener("click", function () {
@@ -791,20 +990,28 @@
         var date = new Date().toISOString().slice(0, 10);
         var safe = doc.name.replace(/[^A-Za-z0-9._-]+/g, "-").slice(0, 40);
         download("docana-summary-" + safe + "-" + date + ".txt", lib.exportSummaryText(doc));
+        showToast("Summary exported as a text file.");
     });
     document.getElementById("doc-delete-btn").addEventListener("click", function () {
         var doc = findDoc(openDocId);
         if (!doc) return;
-        if (!window.confirm('Delete "' + doc.name + '" from your library?')) return;
-        docs = docs.filter(function (d) { return d.id !== doc.id; });
-        saveDocs();
-        sessions.forEach(function (s) {
-            if (s.docId === doc.id) s.docId = null;
+        askConfirm(
+            "Delete this document?",
+            '"' + doc.name + '" will be removed from your library.',
+            "Delete"
+        ).then(function (confirmed) {
+            if (!confirmed) return;
+            docs = docs.filter(function (d) { return d.id !== doc.id; });
+            saveDocs();
+            sessions.forEach(function (s) {
+                if (s.docId === doc.id) s.docId = null;
+            });
+            saveSessions();
+            renderDocList();
+            renderChat();
+            showView("chat");
+            showToast("Document deleted.");
         });
-        saveSessions();
-        renderDocList();
-        renderChat();
-        showView("chat");
     });
 
     renderSessionList();
