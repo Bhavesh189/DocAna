@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="DocAna is an AI clinical document assistant. Ask questions about lab reports, prescriptions and discharge summaries and get clear, plain-language answers.">
+    <meta name="description" content="DocAna is an AI clinical document assistant. Upload lab reports, prescriptions and discharge summaries, get plain-language summaries, and ask questions about them.">
     <title>DocAna — AI Clinical Document Assistant</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="style.css">
@@ -22,6 +22,9 @@
                 <span class="brand-tag">Clinical document assistant</span>
             </span>
         </a>
+        <button class="icon-btn" id="export-chat" aria-label="Export this chat" title="Export this chat as a file">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>
+        </button>
         <button class="icon-btn" id="new-chat" aria-label="Start a new conversation" title="New conversation">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         </button>
@@ -32,8 +35,19 @@
     <nav class="sidebar" id="sidebar" aria-label="Main navigation">
         <p class="sidebar-label">Menu</p>
         <a class="sidebar-link active" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg> Home</a>
-        <a class="sidebar-link" href="about.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg> About</a>
+        <a class="sidebar-link" href="about.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg> About</a>
         <a class="sidebar-link" href="https://wa.me/+916376411796" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.4A8.5 8.5 0 1 1 21 11.5Z"/></svg> Contact</a>
+        <button class="sidebar-link sidebar-btn" id="settings-link" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Settings</button>
+
+        <p class="sidebar-label">Chats</p>
+        <ul class="session-list" id="session-list"></ul>
+        <p class="sidebar-note sidebar-note--small" id="no-sessions-note">Your conversations are saved on this device.</p>
+
+        <p class="sidebar-label">Documents</p>
+        <button class="btn btn-primary btn-small btn-block" id="upload-btn" type="button">Upload a document</button>
+        <input type="file" id="file-input" accept=".txt,.md,.markdown,.csv,.json,.pdf" multiple hidden>
+        <ul class="doc-list" id="doc-list"></ul>
+        <p class="sidebar-note sidebar-note--small">Upload a lab report, prescription or discharge summary (text or PDF). Files stay on this device.</p>
 
         <p class="sidebar-label">About DocAna</p>
         <p class="sidebar-note">
@@ -47,15 +61,22 @@
         </p>
     </nav>
 
-    <main class="chat-wrap">
+    <main class="chat-wrap" id="chat-view">
+        <div class="doc-chip-row" id="doc-chip-row" hidden>
+            <span class="doc-chip">
+                <span class="doc-chip-label">Asking about:</span>
+                <span class="doc-chip-name" id="doc-chip-name"></span>
+                <button type="button" class="doc-chip-x" id="doc-chip-x" aria-label="Stop asking about this document">&times;</button>
+            </span>
+        </div>
         <div class="chats" id="chats" aria-live="polite">
             <section class="welcome" id="welcome">
                 <p class="welcome-eyebrow">AI clinical document assistant</p>
                 <h1>Understand your health documents, in plain language.</h1>
                 <p class="welcome-copy">
-                    Ask about a lab report, a prescription, or a discharge
-                    summary — DocAna explains what it means, what to look out
-                    for, and what to ask your doctor next.
+                    Upload a lab report, a prescription, or a discharge
+                    summary — DocAna summarises it, pulls out the key points,
+                    and answers your questions about it.
                 </p>
                 <p class="welcome-label">Try one of these</p>
                 <div class="chips">
@@ -63,6 +84,8 @@
                     <button type="button" class="chip" data-question="Explain a cholesterol report in simple words. What do LDL and HDL mean?">Explain a cholesterol report in simple words</button>
                     <button type="button" class="chip" data-question="What should I ask my doctor before starting a new prescription?">What should I ask my doctor about a new prescription?</button>
                 </div>
+                <p class="welcome-label">Or start with a document</p>
+                <button type="button" class="btn btn-primary" id="welcome-upload-btn">Upload a document</button>
             </section>
         </div>
 
@@ -77,14 +100,83 @@
         </div>
     </main>
 
+    <main class="page doc-view" id="doc-view" hidden>
+        <button class="back-link" id="doc-back" type="button">&larr; Back to chat</button>
+        <h1 id="doc-title">Document</h1>
+        <p class="muted" id="doc-meta"></p>
+        <div class="doc-actions">
+            <button class="btn btn-primary" id="doc-ask-btn" type="button">Ask about this document</button>
+            <button class="btn btn-ghost" id="doc-summary-btn" type="button">Generate summary</button>
+            <button class="btn btn-ghost" id="doc-keypoints-btn" type="button">Key points</button>
+            <button class="btn btn-ghost" id="doc-export-btn" type="button">Export summary</button>
+            <button class="btn btn-ghost btn-danger" id="doc-delete-btn" type="button">Delete</button>
+        </div>
+        <p class="doc-status" id="doc-status" role="status"></p>
+        <section id="doc-summary-section" hidden>
+            <h2>Summary</h2>
+            <div class="doc-result" id="doc-summary"></div>
+        </section>
+        <section id="doc-keypoints-section" hidden>
+            <h2>Key points</h2>
+            <div class="doc-result" id="doc-keypoints"></div>
+        </section>
+        <section>
+            <h2>Document text</h2>
+            <div class="doc-text" id="doc-text"></div>
+        </section>
+    </main>
+
+    <main class="page settings-view" id="settings-view" hidden>
+        <button class="back-link" id="settings-back" type="button">&larr; Back to chat</button>
+        <h1>Settings</h1>
+        <p class="lede">Your profile and preferences. Everything is stored on this device — nothing leaves it except the questions you send to the DocAna service.</p>
+
+        <section class="panel">
+            <h2 class="panel-title">Profile</h2>
+            <label class="field">
+                <span class="field-label">Your name</span>
+                <input type="text" id="settings-name" maxlength="40" placeholder="e.g. Bhavesh Sharma">
+            </label>
+            <p class="muted">Used only in exported chats, so a shared file says who it came from.</p>
+        </section>
+
+        <section class="panel">
+            <h2 class="panel-title">Answers</h2>
+            <label class="field">
+                <span class="field-label">Answer language</span>
+                <select id="settings-language">
+                    <option value="english">English</option>
+                    <option value="hindi">Hindi (simple, everyday Hindi)</option>
+                </select>
+            </label>
+            <label class="field">
+                <span class="field-label">DocAna service address (optional)</span>
+                <input type="url" id="settings-backend" placeholder="https://backend-eta-dusky.vercel.app">
+            </label>
+            <p class="muted">Leave blank to use the default service. Only change this if you run your own DocAna backend.</p>
+        </section>
+
+        <section class="panel">
+            <h2 class="panel-title">Your data</h2>
+            <p class="muted" id="settings-storage">—</p>
+            <button class="btn btn-ghost btn-danger" id="settings-clear" type="button">Delete all chats and documents</button>
+            <p class="muted">This erases every saved chat and uploaded document from this device. It cannot be undone.</p>
+        </section>
+
+        <section class="panel">
+            <h2 class="panel-title">About DocAna</h2>
+            <p class="muted">DocAna explains clinical documents in plain language. It does not diagnose, prescribe, or replace a doctor. <a href="about.html">Read more about DocAna &rarr;</a></p>
+        </section>
+    </main>
+
     <template id="welcome-template">
         <section class="welcome" id="welcome">
             <p class="welcome-eyebrow">AI clinical document assistant</p>
             <h1>Understand your health documents, in plain language.</h1>
             <p class="welcome-copy">
-                Ask about a lab report, a prescription, or a discharge
-                summary — DocAna explains what it means, what to look out
-                for, and what to ask your doctor next.
+                Upload a lab report, a prescription, or a discharge
+                summary — DocAna summarises it, pulls out the key points,
+                and answers your questions about it.
             </p>
             <p class="welcome-label">Try one of these</p>
             <div class="chips">
@@ -92,6 +184,8 @@
                 <button type="button" class="chip" data-question="Explain a cholesterol report in simple words. What do LDL and HDL mean?">Explain a cholesterol report in simple words</button>
                 <button type="button" class="chip" data-question="What should I ask my doctor before starting a new prescription?">What should I ask my doctor about a new prescription?</button>
             </div>
+            <p class="welcome-label">Or start with a document</p>
+            <button type="button" class="btn btn-primary" id="welcome-upload-btn">Upload a document</button>
         </section>
     </template>
 
