@@ -129,3 +129,62 @@ describe("chat flow", () => {
         expect(sidebar.classList.contains("open")).toBe(false);
     });
 });
+
+describe("sessions", () => {
+    test("a sent question appears in the sidebar and can be reopened", async () => {
+        const dom = buildDom();
+        const { document } = dom.window;
+
+        dom.window.fetch.mockResolvedValue({
+            ok: true,
+            status: 200,
+            json: async () => ({ reply: "LDL is the bad cholesterol." }),
+        });
+
+        document.querySelector(".chip").click();
+        await sleep(1200);
+
+        // The session list shows the conversation, titled by its question.
+        const items = [...document.querySelectorAll("#session-list .session-item")];
+        expect(items.length).toBe(1);
+        expect(items[0].textContent).toMatch(/blood pressure/i);
+
+        // Starting a new chat clears the view; reopening restores it.
+        document.getElementById("new-chat").click();
+        expect(document.querySelectorAll(".msg")).toHaveLength(0);
+        expect(document.getElementById("welcome")).not.toBeNull();
+
+        items[0].click();
+        expect(document.querySelectorAll(".msg").length).toBe(2);
+        expect(document.querySelector(".msg-bot").textContent).toMatch(/bad cholesterol/);
+    });
+
+    test("the export button downloads the chat as Markdown", async () => {
+        const dom = buildDom();
+        const { document, window } = dom.window;
+
+        dom.window.fetch.mockResolvedValue({
+            ok: true,
+            status: 200,
+            json: async () => ({ reply: "Short reply." }),
+        });
+
+        document.querySelector(".chip").click();
+        await sleep(1200);
+
+        // jsdom has no real download: stub the anchor click and Blob URL.
+        let downloaded = null;
+        const origCreate = window.HTMLAnchorElement.prototype.click;
+        window.HTMLAnchorElement.prototype.click = function () {
+            downloaded = { name: this.download, href: this.href };
+        };
+        window.URL.createObjectURL = () => "blob:fake";
+        window.URL.revokeObjectURL = () => {};
+
+        document.getElementById("export-chat").click();
+        window.HTMLAnchorElement.prototype.click = origCreate;
+
+        expect(downloaded).not.toBeNull();
+        expect(downloaded.name).toMatch(/^docana-chat-.*\.md$/);
+    });
+});
