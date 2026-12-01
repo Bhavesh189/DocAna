@@ -4,32 +4,98 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DocAna</title>
+    <meta name="description" content="DocAna is an AI clinical document assistant. Ask questions about lab reports, prescriptions and discharge summaries and get clear, plain-language answers.">
+    <title>DocAna — AI Clinical Document Assistant</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-
 </head>
 
 <body>
-    <div class="nav">
-        <i class="fa-solid fa-bars" id="bar"></i>
-        <div class="t">
-            <span>Home</span>
-            <span><a href="about.html">About</a></span>
-            <span><a href="https://wa.me/+916376411796">Contact</a></span>
-<div class="l">
-    <i class="fa-brands fa-google"></i>
-    <span>Sign in with Google</span>
-</div>
+    <header class="topbar">
+        <button class="icon-btn" id="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <a class="brand" href="index.html">
+            <span class="brand-mark" aria-hidden="true">D</span>
+            <span class="brand-text">
+                <span class="brand-name">DocAna</span>
+                <span class="brand-tag">Clinical document assistant</span>
+            </span>
+        </a>
+        <button class="icon-btn" id="new-chat" aria-label="Start a new conversation" title="New conversation">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+    </header>
+
+    <div class="overlay" id="overlay" aria-hidden="true"></div>
+
+    <nav class="sidebar" id="sidebar" aria-label="Main navigation">
+        <p class="sidebar-label">Menu</p>
+        <a class="sidebar-link active" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg> Home</a>
+        <a class="sidebar-link" href="about.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg> About</a>
+        <a class="sidebar-link" href="https://wa.me/+916376411796" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.4A8.5 8.5 0 1 1 21 11.5Z"/></svg> Contact</a>
+
+        <p class="sidebar-label">About DocAna</p>
+        <p class="sidebar-note">
+            DocAna reads clinical documents — lab reports, prescriptions,
+            discharge summaries — and answers questions about them in plain
+            language, powered by the Google Gemini API.
+        </p>
+        <p class="sidebar-note sidebar-note--small">
+            DocAna explains documents. It does not diagnose, prescribe, or
+            replace a doctor.
+        </p>
+    </nav>
+
+    <main class="chat-wrap">
+        <div class="chats" id="chats" aria-live="polite">
+            <section class="welcome" id="welcome">
+                <p class="welcome-eyebrow">AI clinical document assistant</p>
+                <h1>Understand your health documents, in plain language.</h1>
+                <p class="welcome-copy">
+                    Ask about a lab report, a prescription, or a discharge
+                    summary — DocAna explains what it means, what to look out
+                    for, and what to ask your doctor next.
+                </p>
+                <p class="welcome-label">Try one of these</p>
+                <div class="chips">
+                    <button type="button" class="chip" data-question="What does a blood pressure reading of 120/80 mean?">What does a blood pressure of 120/80 mean?</button>
+                    <button type="button" class="chip" data-question="Explain a cholesterol report in simple words. What do LDL and HDL mean?">Explain a cholesterol report in simple words</button>
+                    <button type="button" class="chip" data-question="What should I ask my doctor before starting a new prescription?">What should I ask my doctor about a new prescription?</button>
+                </div>
+            </section>
         </div>
-        <h1>DocAna</h1>
-    </div>
-    <div class="chats">
-    </div>
-    <div class="box"><input type="text" placeholder="Ask anything" id="q">
-        <div class="o"><i class="fa-solid fa-share-from-square" id="s"></i></div>
-        <i class="fa-solid fa-plus" id="add"></i>
-    </div>
+
+        <div class="composer">
+            <div class="composer-box">
+                <textarea id="q" rows="1" placeholder="Ask about a report or result…" aria-label="Ask DocAna a question"></textarea>
+                <button class="send-btn" id="send" aria-label="Send question" title="Send">
+                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+                </button>
+            </div>
+            <p class="composer-hint">Press Enter to send, Shift + Enter for a new line.</p>
+        </div>
+    </main>
+
+    <template id="welcome-template">
+        <section class="welcome" id="welcome">
+            <p class="welcome-eyebrow">AI clinical document assistant</p>
+            <h1>Understand your health documents, in plain language.</h1>
+            <p class="welcome-copy">
+                Ask about a lab report, a prescription, or a discharge
+                summary — DocAna explains what it means, what to look out
+                for, and what to ask your doctor next.
+            </p>
+            <p class="welcome-label">Try one of these</p>
+            <div class="chips">
+                <button type="button" class="chip" data-question="What does a blood pressure reading of 120/80 mean?">What does a blood pressure of 120/80 mean?</button>
+                <button type="button" class="chip" data-question="Explain a cholesterol report in simple words. What do LDL and HDL mean?">Explain a cholesterol report in simple words</button>
+                <button type="button" class="chip" data-question="What should I ask my doctor before starting a new prescription?">What should I ask my doctor about a new prescription?</button>
+            </div>
+        </section>
+    </template>
+
+    <script src="lib.js"></script>
     <script src="script.js"></script>
 </body>
 
