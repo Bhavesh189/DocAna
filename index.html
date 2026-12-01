@@ -41,12 +41,13 @@
 
         <p class="sidebar-label">Chats</p>
         <ul class="session-list" id="session-list"></ul>
-        <p class="sidebar-note sidebar-note--small" id="no-sessions-note">Your conversations are saved on this device.</p>
+        <p class="session-empty" id="no-sessions-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.4A8.5 8.5 0 1 1 21 11.5Z"/></svg><span>No chats yet. Conversations are saved on this device.</span></p>
 
         <p class="sidebar-label">Documents</p>
-        <button class="btn btn-primary btn-small btn-block" id="upload-btn" type="button">Upload a document</button>
+        <button class="btn btn-primary btn-small btn-block" id="upload-btn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M6 10l6-6 6 6"/><path d="M4 20h16"/></svg> Upload a document</button>
         <input type="file" id="file-input" accept=".txt,.md,.markdown,.csv,.json,.pdf" multiple hidden>
         <ul class="doc-list" id="doc-list"></ul>
+        <p class="doc-empty" id="no-docs-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/></svg><span>No documents yet — upload a lab report or prescription to get started.</span></p>
         <p class="sidebar-note sidebar-note--small">Upload a lab report, prescription or discharge summary (text or PDF). Files stay on this device.</p>
 
         <p class="sidebar-label">About DocAna</p>
@@ -78,6 +79,23 @@
                     summary — DocAna summarises it, pulls out the key points,
                     and answers your questions about it.
                 </p>
+                <div class="welcome-features">
+                    <div class="welcome-feature">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M6 10l6-6 6 6"/><path d="M4 20h16"/></svg>
+                        <strong>Upload a document</strong>
+                        Lab reports, prescriptions and discharge summaries — text or PDF.
+                    </div>
+                    <div class="welcome-feature">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h4"/></svg>
+                        <strong>Get a plain summary</strong>
+                        The key points, in words a patient can understand.
+                    </div>
+                    <div class="welcome-feature">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.4A8.5 8.5 0 1 1 21 11.5Z"/></svg>
+                        <strong>Ask anything</strong>
+                        Follow-up questions, answered from your document.
+                    </div>
+                </div>
                 <p class="welcome-label">Try one of these</p>
                 <div class="chips">
                     <button type="button" class="chip" data-question="What does a blood pressure reading of 120/80 mean?">What does a blood pressure of 120/80 mean?</button>
@@ -85,12 +103,16 @@
                     <button type="button" class="chip" data-question="What should I ask my doctor before starting a new prescription?">What should I ask my doctor about a new prescription?</button>
                 </div>
                 <p class="welcome-label">Or start with a document</p>
-                <button type="button" class="btn btn-primary" id="welcome-upload-btn">Upload a document</button>
+                <button type="button" class="btn btn-primary" id="welcome-upload-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M6 10l6-6 6 6"/><path d="M4 20h16"/></svg> Upload a document</button>
+                <p class="welcome-trust">No account needed · Your files stay on this device</p>
             </section>
         </div>
 
         <div class="composer">
             <div class="composer-box">
+                <button class="attach-btn" id="composer-upload-btn" type="button" aria-label="Upload a document" title="Upload a document">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.2-9.19a4 4 0 0 1 5.65 5.66l-9.2 9.19a2 2 0 0 1-2.82-2.83l8.49-8.48"/></svg>
+                </button>
                 <textarea id="q" rows="1" placeholder="Ask about a report or result…" aria-label="Ask DocAna a question"></textarea>
                 <button class="send-btn" id="send" aria-label="Send question" title="Send">
                     <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
@@ -178,6 +200,23 @@
                 summary — DocAna summarises it, pulls out the key points,
                 and answers your questions about it.
             </p>
+            <div class="welcome-features">
+                <div class="welcome-feature">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M6 10l6-6 6 6"/><path d="M4 20h16"/></svg>
+                    <strong>Upload a document</strong>
+                    Lab reports, prescriptions and discharge summaries — text or PDF.
+                </div>
+                <div class="welcome-feature">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h4"/></svg>
+                    <strong>Get a plain summary</strong>
+                    The key points, in words a patient can understand.
+                </div>
+                <div class="welcome-feature">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.4A8.5 8.5 0 1 1 21 11.5Z"/></svg>
+                    <strong>Ask anything</strong>
+                    Follow-up questions, answered from your document.
+                </div>
+            </div>
             <p class="welcome-label">Try one of these</p>
             <div class="chips">
                 <button type="button" class="chip" data-question="What does a blood pressure reading of 120/80 mean?">What does a blood pressure of 120/80 mean?</button>
@@ -185,9 +224,31 @@
                 <button type="button" class="chip" data-question="What should I ask my doctor before starting a new prescription?">What should I ask my doctor about a new prescription?</button>
             </div>
             <p class="welcome-label">Or start with a document</p>
-            <button type="button" class="btn btn-primary" id="welcome-upload-btn">Upload a document</button>
+            <button type="button" class="btn btn-primary" id="welcome-upload-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M6 10l6-6 6 6"/><path d="M4 20h16"/></svg> Upload a document</button>
+            <p class="welcome-trust">No account needed · Your files stay on this device</p>
         </section>
     </template>
+
+    <div class="drop-overlay" id="drop-overlay" aria-hidden="true">
+        <div class="drop-card">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M6 10l6-6 6 6"/><path d="M4 20h16"/></svg>
+            <strong>Drop your document here</strong>
+            <p>Lab reports, prescriptions and discharge summaries — text or PDF.</p>
+        </div>
+    </div>
+
+    <div class="toast-region" id="toast-region" role="status" aria-live="polite"></div>
+
+    <div class="confirm-overlay" id="confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+        <div class="confirm-card">
+            <h2 id="confirm-title">Are you sure?</h2>
+            <p id="confirm-body"></p>
+            <div class="confirm-actions">
+                <button class="btn btn-ghost" id="confirm-cancel" type="button">Cancel</button>
+                <button class="btn btn-ghost btn-danger" id="confirm-ok" type="button">Delete</button>
+            </div>
+        </div>
+    </div>
 
     <script src="lib.js"></script>
     <script src="script.js"></script>
