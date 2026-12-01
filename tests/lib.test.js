@@ -88,3 +88,116 @@ describe("errorMessageFor", () => {
         expect(msg).toContain("Question too long");
     });
 });
+
+describe("documents", () => {
+    test("accepts text and PDF files, rejects the rest", () => {
+        expect(lib.isSupportedDoc("report.pdf")).toBe(true);
+        expect(lib.isSupportedDoc("notes.TXT")).toBe(true);
+        expect(lib.isSupportedDoc("lab.md")).toBe(true);
+        expect(lib.isSupportedDoc("data.csv")).toBe(true);
+        expect(lib.isSupportedDoc("photo.png")).toBe(false);
+        expect(lib.isSupportedDoc("report.docx")).toBe(false);
+    });
+
+    test("labels a file by its extension", () => {
+        expect(lib.docKindFromName("scan.pdf")).toBe("PDF");
+        expect(lib.docKindFromName("notes.md")).toBe("Markdown");
+        expect(lib.docKindFromName("labs.csv")).toBe("Spreadsheet (CSV)");
+        expect(lib.docKindFromName("plain.txt")).toBe("Text");
+    });
+
+    test("formats file sizes for the library list", () => {
+        expect(lib.formatFileSize(512)).toBe("512 B");
+        expect(lib.formatFileSize(2048)).toBe("2.0 KB");
+        expect(lib.formatFileSize(3 * 1024 * 1024)).toBe("3.0 MB");
+    });
+
+    test("cleans document text and caps very long files", () => {
+        expect(lib.cleanDocText("a\r\n\r\n\r\nb")).toBe("a\n\nb");
+        const long = lib.cleanDocText("x".repeat(lib.MAX_DOC_CHARS + 500));
+        expect(long.length).toBe(lib.MAX_DOC_CHARS);
+    });
+
+    test("truncates context at a line break and says so", () => {
+        const text = "line one\nline two\n" + "x".repeat(20000);
+        const out = lib.truncateForContext(text, 100);
+        expect(out.length).toBeLessThan(200);
+        expect(out).toMatch(/only the first part/i);
+        expect(lib.truncateForContext("short text")).toBe("short text");
+    });
+});
+
+describe("grounded questions and prompts", () => {
+    const doc = "Patient: A. Sharma\nTotal cholesterol: 240 mg/dL (high).\nLDL: 160 mg/dL.";
+
+    test("a grounded question carries the document and the question", () => {
+        const q = lib.buildGroundedQuestion("lipid.pdf", doc, "Is my cholesterol high?");
+        expect(q).toContain("lipid.pdf");
+        expect(q).toContain("240 mg/dL");
+        expect(q).toContain("Is my cholesterol high?");
+        expect(q).toMatch(/only the document/i);
+        expect(q).toMatch(/say so plainly/i);
+    });
+
+    test("Hindi answers ask for simple Hindi", () => {
+        const q = lib.buildGroundedQuestion("lipid.pdf", doc, "Is it high?", "hindi");
+        expect(q).toMatch(/Hindi/);
+        expect(lib.languageInstruction("english")).toBe("");
+    });
+
+    test("summary and key-points prompts name the document", () => {
+        expect(lib.buildSummaryPrompt("lipid.pdf", doc)).toMatch(/lipid\.pdf/);
+        expect(lib.buildSummaryPrompt("lipid.pdf", doc)).toMatch(/summarise/i);
+        expect(lib.buildKeyPointsPrompt("lipid.pdf", doc)).toMatch(/key points/i);
+    });
+});
+
+describe("sessions and export", () => {
+    test("a new session starts empty with a generated id", () => {
+        const s = lib.newSession();
+        expect(s.id).toMatch(/^chat-/);
+        expect(s.title).toBe("New chat");
+        expect(s.messages).toEqual([]);
+    });
+
+    test("the session title comes from its first question", () => {
+        expect(lib.sessionTitleFor([])).toBe("New chat");
+        expect(
+            lib.sessionTitleFor([{ role: "user", text: "What is LDL?" }])
+        ).toBe("What is LDL?");
+        const long = lib.sessionTitleFor([
+            { role: "user", text: "x".repeat(100) },
+        ]);
+        expect(long.length).toBeLessThan(60);
+        expect(long.endsWith("…")).toBe(true);
+    });
+
+    test("exported chat Markdown contains the conversation", () => {
+        const session = {
+            title: "What is LDL?",
+            messages: [
+                { role: "user", text: "What is LDL?" },
+                { role: "bot", text: "LDL is the **bad** cholesterol." },
+            ],
+        };
+        const md = lib.exportSessionMarkdown(session, "Bhavesh");
+        expect(md).toContain("# What is LDL?");
+        expect(md).toContain("## You");
+        expect(md).toContain("## DocAna");
+        expect(md).toContain("LDL is the **bad** cholesterol.");
+        expect(md).toContain("Bhavesh");
+        expect(md).toMatch(/does not diagnose/i);
+    });
+
+    test("exported summary text carries summary and key points", () => {
+        const doc = {
+            name: "lipid.pdf",
+            summary: "Cholesterol is high.",
+            keyPoints: "- LDL 160 (high)",
+        };
+        const text = lib.exportSummaryText(doc);
+        expect(text).toContain("lipid.pdf");
+        expect(text).toContain("Cholesterol is high.");
+        expect(text).toContain("- LDL 160 (high)");
+    });
+});
