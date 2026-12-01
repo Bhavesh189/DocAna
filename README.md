@@ -11,19 +11,20 @@ Live demo: **https://bhavesh189.github.io/DocAna/**
 
 ## Features
 
-- **Document upload & library** — upload lab reports, prescriptions and discharge summaries (text, Markdown, CSV, JSON, or PDF — PDFs are read in the browser with pdf.js). Uploaded documents are kept in a library on the device, with name, type, size and date.
+- **Document upload & library** — upload lab reports, prescriptions and discharge summaries (text, Markdown, CSV, JSON, or PDF — PDFs are read in the browser with pdf.js), or drag a file anywhere onto the page. Uploaded documents are kept in a library on the device, with name, type, size and date.
 - **Q&A grounded in the document** — pick a document and ask about it; the document travels with the question, so the answer comes from that document and says so when the document does not contain the answer.
-- **Summary & key points** — one tap asks the backend to summarise a document in plain language, or pull out the key points (notable values, medicines, follow-ups, questions for your doctor). Results are saved with the document.
-- **Multiple chat sessions** — every conversation is saved on the device, listed in the sidebar by its first question, and can be reopened or deleted. New conversation starts fresh at any time.
-- **Export & share** — export any chat as a Markdown file, or a document's summary and key points as a text file, to share or keep.
-- **Settings & profile** — your name (used in exported files), answer language (English or simple Hindi), an optional custom backend address, storage usage, and one-tap delete of all local data.
+- **Summary & key points** — one tap asks the backend to summarise a document in plain language, or pull out the key points (notable values, medicines, follow-ups, questions for your doctor). Results are saved with the document, and the buttons show a busy state while the answer is being written.
+- **Multiple chat sessions** — every conversation is saved on the device, listed in the sidebar by its first question, and can be reopened or deleted. New conversation starts fresh at any time. On wide screens the sidebar stays docked beside the chat; on phones it slides in from the menu button.
+- **Export & share** — export any chat as a Markdown file, or a document's summary and key points as a text file, to share or keep. Assistant replies also have a one-tap "Copy answer" action.
+- **Settings & profile** — your name (used in exported files), answer language (English or simple Hindi), an optional custom backend address, storage usage, and one-tap delete of all local data, confirmed in a styled dialog instead of a browser popup.
 - **Plain-language answers** — ask about a report, a result, or a medical term and get a clear explanation, with the reply's formatting (bold, lists, headings) rendered properly.
 - **Sample questions** — one-tap starter questions on the welcome screen, so the app is useful before you type anything.
-- **Typing effect** — replies stream in, then settle into their formatted form; the chat auto-scrolls as they arrive.
+- **Typing effect** — replies stream in, then settle into their formatted form; the chat auto-scrolls as they arrive. While waiting, an animated thinking indicator shows instead of a static "Thinking…" line.
+- **Toast feedback** — uploads, exports, copies and deletions confirm themselves with a short notice at the bottom of the screen; errors explain themselves the same way instead of a browser alert.
 - **Graceful failure** — if the backend is unreachable, busy, or slow, the chat says so in plain English instead of failing silently or showing a raw error.
-- **Auto-growing input** — the question box grows with long questions; Enter sends, Shift + Enter adds a line.
+- **Auto-growing input** — the question box grows with long questions; Enter sends, Shift + Enter adds a line. An attach button in the composer opens the document picker without leaving the chat.
 - **Slide-in menu** — Home / About / Contact / Settings navigation, closable with Escape or by tapping outside.
-- **Responsive** — designed mobile-first; the chat column, bubbles and composer all adapt down to small phones.
+- **Responsive** — designed mobile-first; the chat column, bubbles and composer all adapt down to small phones, with full-width tap targets and stacked suggestion chips at 390px, a docked sidebar at desktop widths, and a comfortable layout in between.
 
 ## How the Gemini integration works
 
@@ -122,6 +123,16 @@ off-white background, ink text, deep teal for the product, and the
 original coral kept as a single accent (send button, eyebrow labels).
 Headings use Fraunces (a serif with a human, editorial feel); UI text
 uses Poppins.
+
+Every button in the app is one of three styles from a single system in
+`style.css`: `.btn-primary` (deep teal, the one action that matters),
+`.btn-ghost` (secondary actions) and `.btn-danger` (destructive actions).
+All three share a 48px tap target, a hover lift, a press state, a coral
+focus ring and a disabled state — nothing renders as a default browser
+control. Toasts and the confirm dialog replace the browser's `alert()` and
+`confirm()` popups. Chat bubbles carry a small "You" / "DocAna" label so
+the two sides are unmistakable, and the sidebar docks beside the chat on
+screens 1024px and wider.
 
 ## Notes
 
